@@ -1,0 +1,101 @@
+// Prisma schema for Community Civilization OS Hub
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ============================================================================
+// CORE MODELS
+// ============================================================================
+
+/// A community represents a distinct tenant/organization in the civilization OS
+model Community {
+  id          String   @id @default(cuid())
+  slug        String   @unique
+  name        String
+  description String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // Relations
+  modules         CommunityModule[]
+  healthSnapshots HealthSnapshot[]
+
+  @@index([slug])
+  @@map("communities")
+}
+
+/// Module definitions represent available external modules that can be integrated
+model ModuleDefinition {
+  id          String  @id @default(cuid())
+  key         String  @unique // e.g., "gamification-loyalty-engine"
+  name        String // Human-readable name
+  description String?
+  category    String // e.g., "engagement", "knowledge", "operations"
+  docsUrl     String? // Link to module documentation
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // Relations
+  communityModules CommunityModule[]
+
+  @@index([key])
+  @@index([category])
+  @@map("module_definitions")
+}
+
+/// Junction table linking communities to their enabled modules
+model CommunityModule {
+  id                 String   @id @default(cuid())
+  communityId        String
+  moduleDefinitionId String
+  status             ModuleStatus @default(disabled)
+  configJson         Json?    // Flexible configuration for this module instance
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  // Relations
+  community        Community        @relation(fields: [communityId], references: [id], onDelete: Cascade)
+  moduleDefinition ModuleDefinition @relation(fields: [moduleDefinitionId], references: [id], onDelete: Cascade)
+
+  @@unique([communityId, moduleDefinitionId])
+  @@index([communityId])
+  @@index([moduleDefinitionId])
+  @@index([status])
+  @@map("community_modules")
+}
+
+/// Health snapshots capture point-in-time metrics for communities
+model HealthSnapshot {
+  id          String   @id @default(cuid())
+  communityId String
+  takenAt     DateTime @default(now())
+  source      HealthSource
+  metricsJson Json     // Flexible metrics storage
+
+  // Relations
+  community Community @relation(fields: [communityId], references: [id], onDelete: Cascade)
+
+  @@index([communityId, takenAt])
+  @@index([source])
+  @@map("health_snapshots")
+}
+
+// ============================================================================
+// ENUMS
+// ============================================================================
+
+enum ModuleStatus {
+  enabled
+  disabled
+}
+
+enum HealthSource {
+  stub
+  external
+}
