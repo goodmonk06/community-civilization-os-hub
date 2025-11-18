@@ -318,12 +318,392 @@ async function main() {
 
   console.log('✓ Created health snapshots')
 
+  // ============================================================================
+  // 5. Create Community Members
+  // ============================================================================
+  console.log('Creating community members...')
+
+  const members = await Promise.all([
+    // Inner Circle members
+    prisma.communityMember.create({
+      data: {
+        communityId: innerCircle.id,
+        email: 'alice@example.com',
+        name: 'Alice Chen',
+        role: 'owner',
+        status: 'active',
+        metadata: {
+          bio: 'Founder and lead facilitator',
+          timezone: 'America/Los_Angeles',
+        },
+      },
+    }),
+    prisma.communityMember.create({
+      data: {
+        communityId: innerCircle.id,
+        email: 'bob@example.com',
+        name: 'Bob Martinez',
+        role: 'admin',
+        status: 'active',
+        metadata: {
+          specialization: 'Community operations',
+        },
+      },
+    }),
+    prisma.communityMember.create({
+      data: {
+        communityId: innerCircle.id,
+        email: 'charlie@example.com',
+        name: 'Charlie Kim',
+        role: 'moderator',
+        status: 'active',
+      },
+    }),
+    prisma.communityMember.create({
+      data: {
+        communityId: innerCircle.id,
+        email: 'diana@example.com',
+        name: 'Diana Okafor',
+        role: 'member',
+        status: 'active',
+      },
+    }),
+
+    // Spiritual Empire members
+    prisma.communityMember.create({
+      data: {
+        communityId: spiritualEmpire.id,
+        email: 'eve@example.com',
+        name: 'Eve Anderson',
+        role: 'owner',
+        status: 'active',
+      },
+    }),
+    prisma.communityMember.create({
+      data: {
+        communityId: spiritualEmpire.id,
+        email: 'frank@example.com',
+        name: 'Frank Zhang',
+        role: 'member',
+        status: 'active',
+      },
+    }),
+
+    // Cosmic Collective members
+    prisma.communityMember.create({
+      data: {
+        communityId: cosmiccollective.id,
+        email: 'grace@example.com',
+        name: 'Grace Williams',
+        role: 'owner',
+        status: 'active',
+      },
+    }),
+    prisma.communityMember.create({
+      data: {
+        communityId: cosmiccollective.id,
+        email: 'henry@example.com',
+        name: 'Henry Davis',
+        role: 'member',
+        status: 'invited',
+      },
+    }),
+  ])
+
+  console.log(`✓ Created ${members.length} community members`)
+
+  // ============================================================================
+  // 6. Create Module Events
+  // ============================================================================
+  console.log('Creating module events...')
+
+  const twoDaysAgo = new Date(now.getTime() - 2 * 24 * 60 * 60 * 1000)
+  const threeDaysAgo = new Date(now.getTime() - 3 * 24 * 60 * 60 * 1000)
+
+  await Promise.all([
+    prisma.moduleEvent.create({
+      data: {
+        communityId: innerCircle.id,
+        moduleDefinitionId: moduleDefinitions.find(m => m.key === 'gamification-loyalty-engine')!.id,
+        eventType: 'module.enabled',
+        eventData: {
+          action: 'Module was enabled by administrator',
+          configUpdated: true,
+        },
+        severity: 'info',
+        source: 'system',
+        timestamp: threeDaysAgo,
+      },
+    }),
+    prisma.moduleEvent.create({
+      data: {
+        communityId: innerCircle.id,
+        moduleDefinitionId: moduleDefinitions.find(m => m.key === 'gamification-loyalty-engine')!.id,
+        eventType: 'health.degraded',
+        eventData: {
+          previousHealth: 'healthy',
+          currentHealth: 'degraded',
+          reason: 'Response time exceeded threshold',
+        },
+        severity: 'warning',
+        source: 'health-monitor',
+        timestamp: twoDaysAgo,
+      },
+    }),
+    prisma.moduleEvent.create({
+      data: {
+        communityId: spiritualEmpire.id,
+        eventType: 'community.config.updated',
+        eventData: {
+          field: 'notification_preferences',
+          value: { email: true, sms: false },
+        },
+        severity: 'info',
+        source: 'api',
+        timestamp: oneHourAgo,
+      },
+    }),
+    prisma.moduleEvent.create({
+      data: {
+        communityId: cosmiccollective.id,
+        moduleDefinitionId: moduleDefinitions.find(m => m.key === 'ai-mentor-network')!.id,
+        eventType: 'module.health.recovered',
+        eventData: {
+          previousHealth: 'degraded',
+          currentHealth: 'healthy',
+          downtime: '45 minutes',
+        },
+        severity: 'info',
+        source: 'health-monitor',
+        timestamp: now,
+      },
+    }),
+  ])
+
+  console.log('✓ Created module events')
+
+  // ============================================================================
+  // 7. Create Integration Webhooks
+  // ============================================================================
+  console.log('Creating integration webhooks...')
+
+  const webhooks = await Promise.all([
+    prisma.integrationWebhook.create({
+      data: {
+        communityId: innerCircle.id,
+        name: 'Slack Notifications',
+        url: 'https://hooks.slack.com/services/EXAMPLE',
+        secret: 'webhook-secret-123',
+        events: ['module.enabled', 'module.disabled', 'health.degraded'],
+        status: 'active',
+        headers: {
+          'X-Custom-Header': 'value',
+        },
+        retryConfig: {
+          maxAttempts: 3,
+          backoffMs: 1000,
+        },
+      },
+    }),
+    prisma.integrationWebhook.create({
+      data: {
+        communityId: spiritualEmpire.id,
+        name: 'Analytics Pipeline',
+        url: 'https://api.analytics.example.com/webhooks',
+        events: ['member.joined', 'member.removed'],
+        status: 'active',
+      },
+    }),
+    prisma.integrationWebhook.create({
+      data: {
+        communityId: innerCircle.id,
+        name: 'Disabled Webhook',
+        url: 'https://example.com/old-webhook',
+        events: ['*'],
+        status: 'disabled',
+      },
+    }),
+  ])
+
+  console.log(`✓ Created ${webhooks.length} webhooks`)
+
+  // ============================================================================
+  // 8. Create Webhook Deliveries
+  // ============================================================================
+  console.log('Creating webhook deliveries...')
+
+  await Promise.all([
+    prisma.webhookDelivery.create({
+      data: {
+        webhookId: webhooks[0].id,
+        eventType: 'module.enabled',
+        payload: {
+          communityId: innerCircle.id,
+          moduleKey: 'gamification-loyalty-engine',
+          timestamp: threeDaysAgo.toISOString(),
+        },
+        responseStatus: 200,
+        responseBody: 'OK',
+        attempt: 1,
+        success: true,
+        deliveredAt: threeDaysAgo,
+      },
+    }),
+    prisma.webhookDelivery.create({
+      data: {
+        webhookId: webhooks[0].id,
+        eventType: 'health.degraded',
+        payload: {
+          communityId: innerCircle.id,
+          moduleKey: 'gamification-loyalty-engine',
+          timestamp: twoDaysAgo.toISOString(),
+        },
+        responseStatus: 200,
+        responseBody: 'OK',
+        attempt: 1,
+        success: true,
+        deliveredAt: twoDaysAgo,
+      },
+    }),
+    prisma.webhookDelivery.create({
+      data: {
+        webhookId: webhooks[1].id,
+        eventType: 'member.joined',
+        payload: {
+          communityId: spiritualEmpire.id,
+          memberId: members[4].id,
+          timestamp: oneHourAgo.toISOString(),
+        },
+        responseStatus: 500,
+        responseBody: 'Internal Server Error',
+        attempt: 1,
+        success: false,
+        deliveredAt: oneHourAgo,
+      },
+    }),
+  ])
+
+  console.log('✓ Created webhook deliveries')
+
+  // ============================================================================
+  // 9. Create System Configurations
+  // ============================================================================
+  console.log('Creating system configurations...')
+
+  await Promise.all([
+    prisma.systemConfig.create({
+      data: {
+        key: 'global.maintenance_mode',
+        value: { enabled: false },
+        description: 'Global maintenance mode flag',
+        scope: 'global',
+        isSecret: false,
+      },
+    }),
+    prisma.systemConfig.create({
+      data: {
+        key: 'global.max_members_per_community',
+        value: { limit: 10000 },
+        description: 'Maximum members allowed per community',
+        scope: 'global',
+        isSecret: false,
+      },
+    }),
+    prisma.systemConfig.create({
+      data: {
+        key: 'community.branding',
+        value: {
+          primaryColor: '#0ea5e9',
+          logoUrl: 'https://example.com/logo.png',
+        },
+        description: 'Community-specific branding configuration',
+        scope: 'community',
+        communityId: innerCircle.id,
+        isSecret: false,
+      },
+    }),
+    prisma.systemConfig.create({
+      data: {
+        key: 'integration.api_key',
+        value: { key: 'sk_test_123456789' },
+        description: 'External API key for integrations',
+        scope: 'global',
+        isSecret: true,
+      },
+    }),
+  ])
+
+  console.log('✓ Created system configurations')
+
+  // ============================================================================
+  // 10. Create Audit Logs
+  // ============================================================================
+  console.log('Creating audit logs...')
+
+  await Promise.all([
+    prisma.auditLog.create({
+      data: {
+        communityId: innerCircle.id,
+        memberId: members[0].id,
+        action: 'community.created',
+        entityType: 'Community',
+        entityId: innerCircle.id,
+        changes: {
+          name: innerCircle.name,
+          slug: innerCircle.slug,
+        },
+        metadata: {
+          userAgent: 'Mozilla/5.0',
+          source: 'web',
+        },
+        ipAddress: '192.168.1.1',
+        timestamp: threeDaysAgo,
+      },
+    }),
+    prisma.auditLog.create({
+      data: {
+        communityId: innerCircle.id,
+        memberId: members[1].id,
+        action: 'module.toggled',
+        entityType: 'CommunityModule',
+        entityId: 'module-123',
+        changes: {
+          status: { from: 'disabled', to: 'enabled' },
+        },
+        ipAddress: '192.168.1.2',
+        timestamp: twoDaysAgo,
+      },
+    }),
+    prisma.auditLog.create({
+      data: {
+        communityId: innerCircle.id,
+        memberId: members[0].id,
+        action: 'member.added',
+        entityType: 'CommunityMember',
+        entityId: members[3].id,
+        changes: {
+          email: 'diana@example.com',
+          role: 'member',
+        },
+        timestamp: oneHourAgo,
+      },
+    }),
+  ])
+
+  console.log('✓ Created audit logs')
+
   console.log('\n✅ Database seed completed successfully!')
   console.log('\nSummary:')
   console.log(`  - ${moduleDefinitions.length} module definitions`)
   console.log('  - 3 communities')
+  console.log(`  - ${members.length} community members`)
   console.log('  - Multiple community-module associations')
   console.log('  - Health snapshots for monitoring')
+  console.log('  - Module events')
+  console.log(`  - ${webhooks.length} integration webhooks`)
+  console.log('  - Webhook delivery attempts')
+  console.log('  - System configurations')
+  console.log('  - Audit logs')
 }
 
 main()
